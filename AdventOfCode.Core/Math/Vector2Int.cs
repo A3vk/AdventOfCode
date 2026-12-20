@@ -5,28 +5,28 @@ namespace AdventOfCode.Core.Math;
 
 public record struct Vector2Int : IFormattable
 {
-    public static Vector2Int Zero = new(0, 0);
-    public static Vector2Int One = new(1, 1);
+    public static readonly Vector2Int Zero = new(0, 0);
+    public static readonly Vector2Int One = new(1, 1);
     
-    public static Vector2Int Down = new(0, -1);
-    public static Vector2Int Left = new(-1, 0);
-    public static Vector2Int Right = new(1, 0);
-    public static Vector2Int Up = new(0, 1);
+    public static readonly Vector2Int Down = new(0, -1);
+    public static readonly Vector2Int Left = new(-1, 0);
+    public static readonly Vector2Int Right = new(1, 0);
+    public static readonly Vector2Int Up = new(0, 1);
 
-    public static Vector2Int North = Up;
-    public static Vector2Int East = Right;
-    public static Vector2Int South = Down;
-    public static Vector2Int West = Left;
+    public static readonly Vector2Int North = Up;
+    public static readonly Vector2Int East = Right;
+    public static readonly Vector2Int South = Down;
+    public static readonly Vector2Int West = Left;
     
-    public static Vector2Int UpLeft = new(-1, 1);
-    public static Vector2Int UpRight = new(1, 1);
-    public static Vector2Int DownLeft = new(-1, -1);
-    public static Vector2Int DownRight = new(1, -1);
+    public static readonly Vector2Int UpLeft = new(-1, 1);
+    public static readonly Vector2Int UpRight = new(1, 1);
+    public static readonly Vector2Int DownLeft = new(-1, -1);
+    public static readonly Vector2Int DownRight = new(1, -1);
     
-    public static Vector2Int NorthEast = UpRight;
-    public static Vector2Int SouthEast = DownRight;
-    public static Vector2Int SouthWest = DownLeft;
-    public static Vector2Int NorthWest = UpLeft;
+    public static readonly Vector2Int NorthEast = UpRight;
+    public static readonly Vector2Int SouthEast = DownRight;
+    public static readonly Vector2Int SouthWest = DownLeft;
+    public static readonly Vector2Int NorthWest = UpLeft;
 
     public static readonly ReadOnlyCollection<Vector2Int> CardinalDirections = new([North, East, South, West]);
     public static readonly ReadOnlyCollection<Vector2Int> OrdinalDirections = new([NorthEast, SouthEast, SouthWest, NorthWest]);

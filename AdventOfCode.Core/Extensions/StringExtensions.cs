@@ -7,12 +7,12 @@ public static partial class StringExtensions
 {
     public static List<string> GetLines(this string value)
     {
-        return value.NormalizeBreaks().Split('\n').ToList();
+        return value.NormalizeBreaks().TrimEnd('\n').Split('\n').ToList();
     }
 
     public static List<string> SplitOnBlankLines(this string value)
     {
-        return value.NormalizeBreaks().Split("\n\n").ToList();
+        return value.NormalizeBreaks().TrimEnd('\n').Split("\n\n").ToList();
     }
 
     public static string NormalizeBreaks(this string value) => value.Replace("\r", "");

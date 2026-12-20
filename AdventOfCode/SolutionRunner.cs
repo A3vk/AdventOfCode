@@ -43,35 +43,39 @@ public class SolutionRunner : ISolutionRunner
         foreach (var solver in solvers)
         {
             var result = new SolverResult(solver);
-            var input = useSample ? solver.GetSampleInput() : solver.GetInput();
+            results.Add(result);
 
+            string input;
             try
             {
-                try
-                {
-                    result.Answers.Add($"Part one result: {solver.PartOne(input)}");
-                }
-                catch (NotImplementedException)
-                {
-                    result.Errors.Add("Part one is not implemented yet");
-                }
-
-                try
-                {
-                    result.Answers.Add($"Part two result: {solver.PartTwo(input)}");
-                }
-                catch (NotImplementedException)
-                {
-                    result.Errors.Add("Part two is not implemented yet");
-                }
+                input = useSample ? solver.GetSampleInput() : solver.GetInput();
             }
-            catch (Exception e)
+            catch (IOException e)
             {
-                result.Errors.Add($"Unknown exception occured: {e}");
+                result.Errors.Add($"Could not read the {(useSample ? "sample" : "input")} file: {e.Message}");
+                continue;
             }
-            results.Add(result);
+
+            ExecutePart(result, "Part one", () => solver.PartOne(input));
+            ExecutePart(result, "Part two", () => solver.PartTwo(input));
         }
         
         return results;
+    }
+
+    private static void ExecutePart(SolverResult result, string partName, Func<string> solvePart)
+    {
+        try
+        {
+            result.Answers.Add($"{partName} result: {solvePart()}");
+        }
+        catch (NotImplementedException)
+        {
+            result.Errors.Add($"{partName} is not implemented yet");
+        }
+        catch (Exception e)
+        {
+            result.Errors.Add($"{partName} threw an unknown exception: {e}");
+        }
     }
 }

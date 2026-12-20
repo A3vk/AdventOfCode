@@ -120,14 +120,11 @@ public class DownloadCommand : Command
         DirectoryInfo emptyDayDirectory = new DirectoryInfo(Path.Combine(assemblyDir, "EmptyDay"));
         foreach (var file in emptyDayDirectory.GetFiles())
         {
-            try
-            {
-                file.CopyTo(Path.Combine(dayPath, file.Name), file.Name == "README.md");
-            }
-            catch
-            {
-                continue;
-            }
+            // Never overwrite existing work, only the README is updated (for part two)
+            var destinationPath = Path.Combine(dayPath, file.Name);
+            if (File.Exists(destinationPath) && file.Name != "README.md") continue;
+
+            file.CopyTo(destinationPath, true);
 
             if (file.Name == "Solution.cs")
             {
@@ -143,7 +140,7 @@ public class DownloadCommand : Command
             }
             else if (file.Name == "input.txt")
             {
-                File.WriteAllText(Path.Combine(dayPath, "input.txt"), input.Trim());
+                File.WriteAllText(Path.Combine(dayPath, "input.txt"), input.TrimEnd('\r', '\n'));
             }
         }
     }

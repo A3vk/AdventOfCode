@@ -52,6 +52,16 @@ public partial class DayFolder(string directory, int year, int day)
     // Only trailing line breaks are removed, leading whitespace can be part of the puzzle
     public void WriteInput(string input) => File.WriteAllText(InputPath, input.TrimEnd('\r', '\n'));
 
+    /// <summary>Fills the sample, unless it already has content or the puzzle has no example.</summary>
+    /// <returns>Whether the sample was written.</returns>
+    public bool TryWriteSample(string? sample)
+    {
+        if (HasSample || string.IsNullOrWhiteSpace(sample)) return false;
+
+        File.WriteAllText(SamplePath, sample.TrimEnd('\r', '\n'));
+        return true;
+    }
+
     private static bool HasContent(string path) => File.Exists(path) && !string.IsNullOrWhiteSpace(File.ReadAllText(path));
 
     [GeneratedRegex(@"^(\d{4})/Day(\d{2})/Solution\.cs$")]

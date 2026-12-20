@@ -4,7 +4,8 @@ using HtmlAgilityPack;
 
 namespace AdventOfCode.CLI;
 
-public record Puzzle(string Title, string Description);
+/// <param name="Sample">The first code block of the description, which is usually but not always the sample input.</param>
+public record Puzzle(string Title, string Description, string? Sample);
 
 public sealed partial class AocClient : IDisposable
 {
@@ -44,7 +45,8 @@ public sealed partial class AocClient : IDisposable
         }
 
         var heading = HtmlEntity.DeEntitize(document.DocumentNode.SelectSingleNode("//h2")?.InnerText ?? "");
-        return new Puzzle(TitleRegex().Match(heading).Groups[1].Value, description.ToString());
+        var sample = HtmlEntity.DeEntitize(parts[0].SelectSingleNode(".//pre")?.InnerText);
+        return new Puzzle(TitleRegex().Match(heading).Groups[1].Value, description.ToString(), sample);
     }
 
     public void Dispose() => _httpClient.Dispose();

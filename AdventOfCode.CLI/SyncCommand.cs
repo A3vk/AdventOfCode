@@ -6,7 +6,7 @@ public class SyncCommand : Command
 {
     private static readonly TimeSpan RequestDelay = TimeSpan.FromSeconds(1);
 
-    public SyncCommand() : base("sync", "Downloads the missing inputs and descriptions of all days that have a solution. Existing files are not changed.")
+    public SyncCommand() : base("sync", "Downloads the missing inputs, descriptions and samples of all days that have a solution. Existing files are not changed.")
     {
         AddOption(SharedOptions.YearOption);
         AddOption(SharedOptions.OutputOption);
@@ -33,7 +33,7 @@ public class SyncCommand : Command
         }
 
         var folders = DayFolder.FindAll(directory).Where(x => year is null || x.Year == year).ToList();
-        var incomplete = folders.Where(x => !x.HasInput || !x.HasReadme).ToList();
+        var incomplete = folders.Where(x => !x.HasInput || !x.HasReadme || !x.HasSample).ToList();
 
         if (incomplete.Count == 0)
         {
@@ -56,9 +56,15 @@ public class SyncCommand : Command
                         await Task.Delay(RequestDelay);
                     }
 
-                    if (!folder.HasReadme)
+                    if (!folder.HasReadme || !folder.HasSample)
                     {
-                        folder.WriteReadme((await client.GetPuzzleAsync(folder.Year, folder.Day)).Description);
+                        var puzzle = await client.GetPuzzleAsync(folder.Year, folder.Day);
+                        if (!folder.HasReadme) folder.WriteReadme(puzzle.Description);
+                        if (folder.TryWriteSample(puzzle.Sample))
+                        {
+                            Console.WriteLine("Filled sample.txt with the first example of the puzzle, check if it is the right one.");
+                        }
+
                         await Task.Delay(RequestDelay);
                     }
                 }
@@ -74,7 +80,7 @@ public class SyncCommand : Command
         var withoutSample = folders.Where(x => !x.HasSample).Select(x => $"{x.Year}-{x.Day}").ToList();
         if (withoutSample.Count > 0)
         {
-            ConsoleWriter.Line($"Samples cannot be downloaded, add sample.txt yourself for: {string.Join(", ", withoutSample)}", ConsoleColor.Yellow);
+            ConsoleWriter.Line($"No example found in the puzzle, fill sample.txt yourself for: {string.Join(", ", withoutSample)}", ConsoleColor.Yellow);
         }
 
         return 0;

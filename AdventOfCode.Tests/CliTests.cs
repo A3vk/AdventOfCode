@@ -67,4 +67,27 @@ public class CliTests
         Assert.IsFalse(folders[1].HasInput || folders[1].HasReadme || folders[1].HasSample);
         Assert.AreEqual("  indented", File.ReadAllText(Path.Combine(_directory, "2000", "Day12", "input.txt")));
     }
+
+    [TestMethod]
+    public void ParsePuzzleUsesFirstCodeBlockAsSample()
+    {
+        var puzzle = AocClient.ParsePuzzle(
+            "<article class=\"day-desc\"><h2>--- Day 1: A ---</h2><p>Use <code>7</code>:</p>" +
+            "<pre><code>  1 &gt; <em>2</em>\n3\n</code></pre><pre><code>other</code></pre></article>");
+
+        Assert.AreEqual("  1 > 2\n3\n", puzzle.Sample);
+        Assert.IsTrue(string.IsNullOrEmpty(AocClient.ParsePuzzle("<article class=\"day-desc\"><p>Text</p></article>").Sample));
+    }
+
+    [TestMethod]
+    public void SampleIsOnlyWrittenWhenEmpty()
+    {
+        var folder = new DayFolder(_directory, 2000, 5);
+        folder.CreateFromTemplate("Title");
+
+        Assert.IsFalse(folder.TryWriteSample(null));
+        Assert.IsTrue(folder.TryWriteSample("  1\n2\n"));
+        Assert.IsFalse(folder.TryWriteSample("other"));
+        Assert.AreEqual("  1\n2", File.ReadAllText(Path.Combine(_directory, "2000", "Day05", "sample.txt")));
+    }
 }

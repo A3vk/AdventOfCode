@@ -55,6 +55,16 @@ public class DownloadCommand : Command
             folder.CreateFromTemplate(puzzle.Title);
             folder.WriteReadme(puzzle.Description);
             if (input is not null) folder.WriteInput(input);
+
+            if (folder.TryWriteSample(puzzle.Sample))
+            {
+                ConsoleWriter.Line("Filled sample.txt with the first example of the puzzle, check if it is the right one.", ConsoleColor.Yellow);
+            }
+            else if (!folder.HasSample)
+            {
+                ConsoleWriter.Line("No example found in the puzzle, fill sample.txt yourself.", ConsoleColor.Yellow);
+            }
+
             return 0;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)

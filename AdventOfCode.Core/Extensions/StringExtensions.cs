@@ -1,6 +1,9 @@
-﻿namespace AdventOfCode.Core.Extensions;
+﻿using System.Globalization;
+using System.Text.RegularExpressions;
 
-public static class StringExtensions
+namespace AdventOfCode.Core.Extensions;
+
+public static partial class StringExtensions
 {
     public static List<string> GetLines(this string value)
     {
@@ -18,4 +21,12 @@ public static class StringExtensions
     {
         return value.Split(separator).Select(int.Parse).ToList();
     }
+
+    public static IEnumerable<T> GetNumbers<T>(this string value) where T : IParsable<T>
+    {
+        return UnsignedDigitRegex().Matches(value).Select(m => T.Parse(m.Value, new CultureInfo("en-US")));
+    }
+
+    [GeneratedRegex(@"-?\d+")]
+    private static partial Regex UnsignedDigitRegex();
 }

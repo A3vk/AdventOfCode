@@ -479,3 +479,8 @@ fabric.properties
 .idea/caches/build_file_checksums.ser
 
 # End of https://www.toptal.com/developers/gitignore/api/csharp,rider
+
+# Advent of Code puzzle files (not allowed to be shared)
+AdventOfCode/20*/Day*/input.txt
+AdventOfCode/20*/Day*/sample.txt
+AdventOfCode/20*/Day*/README.md

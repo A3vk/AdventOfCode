@@ -40,10 +40,34 @@ public class Grid<T> : IEnumerable<Node<T>>
         }
     }
 
+    /// <summary>Creates a grid where every position has the same value.</summary>
+    public Grid(Vector2Int size, T value)
+    {
+        Size = size;
+        _grid = new Node<T>[size.X, size.Y];
+
+        for (int y = 0; y < size.Y; y++)
+        {
+            for (int x = 0; x < size.X; x++)
+            {
+                _grid[x, y] = new Node<T>(value, new Vector2Int(x, y));
+            }
+        }
+    }
+
     private Grid(Node<T>[,] grid, Vector2Int size)
     {
         _grid = grid;
         Size = size;
+    }
+
+    /// <summary>Creates a copy, changing a value in the copy does not change this grid.</summary>
+    public Grid<T> Copy() => new((Node<T>[,])_grid.Clone(), Size);
+
+    /// <summary>All positions with the given value, see <see cref="GetPosition"/> for only the first.</summary>
+    public IEnumerable<Vector2Int> GetPositions(T value)
+    {
+        return this.Where(node => EqualityComparer<T>.Default.Equals(node.Value, value)).Select(node => node.Position);
     }
 
     public Vector2Int? GetPosition(T value)

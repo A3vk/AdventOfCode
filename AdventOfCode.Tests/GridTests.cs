@@ -49,4 +49,33 @@ public class GridTests
         Assert.AreEqual(3, subGrid.GetValueOrDefault(1, 1));
         Assert.IsNull(_grid.CreateSubGrid(new Vector2Int(2, 0), new Vector2Int(2, 2)));
     }
+
+    [TestMethod]
+    public void EmptyGridIsFilledWithValue()
+    {
+        var grid = new Grid<char>(new Vector2Int(3, 2), '.');
+        grid.SetValue(new Vector2Int(0, 0), '#');
+
+        Assert.AreEqual(new Vector2Int(3, 2), grid.Size);
+        CollectionAssert.AreEqual(new[] { "...", "#.." }, grid.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [TestMethod]
+    public void ChangingACopyDoesNotChangeTheOriginal()
+    {
+        var copy = _grid.Copy();
+        copy.SetValue(Vector2Int.Zero, 9);
+
+        Assert.AreEqual(9, copy.GetValueOrDefault(Vector2Int.Zero));
+        Assert.AreEqual(4, _grid.GetValueOrDefault(Vector2Int.Zero));
+    }
+
+    [TestMethod]
+    public void GetPositionsReturnsAllMatches()
+    {
+        var grid = Grid<char>.CreateCharGrid("a.\n.a");
+
+        CollectionAssert.AreEquivalent(new[] { new Vector2Int(0, 1), new Vector2Int(1, 0) }, grid.GetPositions('a').ToList());
+        Assert.AreEqual(0, grid.GetPositions('b').Count());
+    }
 }

@@ -2,14 +2,5 @@
 
 namespace AdventOfCode.Core.Common;
 
-public record Node<T>
-{
-    public T Value { get; set; }
-    public Vector2Int Position { get; set; }
-
-    public Node(T value, Vector2Int position = new())
-    {
-        Value = value;
-        Position = position;
-    }
-}
+/// <summary>A value that knows its position in the grid. Immutable, so it is safe to use in a HashSet or as a dictionary key.</summary>
+public record Node<T>(T Value, Vector2Int Position);

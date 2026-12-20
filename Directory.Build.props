@@ -1,0 +1,11 @@
+<Project>
+
+    <!-- Short names for the generic vectors, available in every project -->
+    <ItemGroup>
+      <Using Include="AdventOfCode.Core.Math.Vector2&lt;int&gt;" Alias="Vector2Int" />
+      <Using Include="AdventOfCode.Core.Math.Vector2&lt;long&gt;" Alias="Vector2Long" />
+      <Using Include="AdventOfCode.Core.Math.Vector3&lt;int&gt;" Alias="Vector3Int" />
+      <Using Include="AdventOfCode.Core.Math.Vector3&lt;long&gt;" Alias="Vector3Long" />
+    </ItemGroup>
+
+</Project>

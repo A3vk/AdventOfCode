@@ -38,4 +38,13 @@ public class ExtensionsTests
         Assert.AreEqual(4_000_000_000, MathExtensions.LeastCommonMultiple(4_000_000_000, 4_000_000_000));
         Assert.AreEqual(0, MathExtensions.LeastCommonMultiple(0, 0));
     }
+
+    [TestMethod]
+    public void ModuloIsNeverNegative()
+    {
+        Assert.AreEqual(4, (-1).Modulo(5));
+        Assert.AreEqual(0, (-10).Modulo(5));
+        Assert.AreEqual(2, 7.Modulo(5));
+        Assert.AreEqual(9_999_999_999, (-1L).Modulo(10_000_000_000));
+    }
 }

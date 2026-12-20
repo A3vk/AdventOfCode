@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Reflection;
 using AdventOfCode.Core;
 
@@ -6,76 +7,86 @@ namespace AdventOfCode;
 
 public class SolutionRunner : ISolutionRunner
 {
-    private static readonly ImmutableList<Type> SolverTypes = Assembly.GetExecutingAssembly()
-        .GetTypes()
-        .Where(t => t.IsClass &&
-                    typeof(ISolver).IsAssignableFrom(t) &&
-                    t.GetCustomAttributes<ProblemNameAttribute>()
-                        .Any())
-        .ToImmutableList();
+    private readonly ImmutableList<Type> _solverTypes;
+
+    /// <param name="solverAssembly">The assembly containing the solvers, defaults to this assembly.</param>
+    public SolutionRunner(Assembly? solverAssembly = null)
+    {
+        _solverTypes = (solverAssembly ?? typeof(SolutionRunner).Assembly)
+            .GetTypes()
+            .Where(t => t.IsClass &&
+                        typeof(ISolver).IsAssignableFrom(t) &&
+                        t.GetCustomAttributes<ProblemNameAttribute>()
+                            .Any())
+            .OrderBy(t => t.Year())
+            .ThenBy(t => t.Day())
+            .ToImmutableList();
+    }
+
+    public IReadOnlyList<SolverDay> GetDays() =>
+        _solverTypes.Select(t => new SolverDay(t.Year(), t.Day(), t.GetName())).ToList();
 
     public IEnumerable<SolverResult> Run()
     {
-        var solvers = SolverTypes.Select(s => s.Activate());
-        
-        return ExecuteSolver(solvers);;
+        return _solverTypes.Select(t => ExecuteSolver(t.Activate())).ToList();
     }
 
     public IEnumerable<SolverResult> RunYear(int year)
     {
-        var solvers = SolverTypes.Where(s => s.Year() == year).Select(s => s.Activate());
-
-        return ExecuteSolver(solvers);
+        return _solverTypes.Where(t => t.Year() == year).Select(t => ExecuteSolver(t.Activate())).ToList();
     }
 
-    public SolverResult RunDay(int year, int day, bool useSample = false)
+    public SolverResult RunDay(int year, int day, bool useSample = false, Action<PartResult>? onPartCompleted = null)
     {
-        var solver = SolverTypes.FirstOrDefault(s => s.Year() == year && s.Day() == day)?.Activate();
-        if (solver == null) throw new InvalidOperationException("Solver not found");
+        var solver = _solverTypes.FirstOrDefault(t => t.Year() == year && t.Day() == day)?.Activate();
+        if (solver == null) throw new InvalidOperationException($"Solver not found for {year} day {day}");
 
-        return ExecuteSolver([solver], useSample).First();
+        return ExecuteSolver(solver, useSample, onPartCompleted);
     }
 
-    private IEnumerable<SolverResult> ExecuteSolver(IEnumerable<ISolver> solvers, bool useSample = false)
+    private static SolverResult ExecuteSolver(ISolver solver, bool useSample = false, Action<PartResult>? onPartCompleted = null)
     {
-        var results = new List<SolverResult>();
-        
-        foreach (var solver in solvers)
-        {
-            var result = new SolverResult(solver);
-            results.Add(result);
+        var result = new SolverResult(solver);
 
-            string input;
-            try
-            {
-                input = useSample ? solver.GetSampleInput() : solver.GetInput();
-            }
-            catch (IOException e)
-            {
-                result.Errors.Add($"Could not read the {(useSample ? "sample" : "input")} file: {e.Message}");
-                continue;
-            }
-
-            ExecutePart(result, "Part one", () => solver.PartOne(input));
-            ExecutePart(result, "Part two", () => solver.PartTwo(input));
-        }
-        
-        return results;
-    }
-
-    private static void ExecutePart(SolverResult result, string partName, Func<string> solvePart)
-    {
+        string input;
         try
         {
-            result.Answers.Add($"{partName} result: {solvePart()}");
+            input = useSample ? solver.GetSampleInput() : solver.GetInput();
+        }
+        catch (IOException e)
+        {
+            result.Error = $"Could not read the {(useSample ? "sample" : "input")} file: {e.Message}";
+            return result;
+        }
+
+        AddPart("Part one", () => solver.PartOne(input));
+        AddPart("Part two", () => solver.PartTwo(input));
+
+        return result;
+
+        void AddPart(string partName, Func<string> solvePart)
+        {
+            var part = ExecutePart(partName, solvePart);
+            result.Parts.Add(part);
+            onPartCompleted?.Invoke(part);
+        }
+    }
+
+    private static PartResult ExecutePart(string partName, Func<string> solvePart)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            var answer = solvePart();
+            return new PartResult(partName, PartStatus.Solved, answer, stopwatch.Elapsed);
         }
         catch (NotImplementedException)
         {
-            result.Errors.Add($"{partName} is not implemented yet");
+            return new PartResult(partName, PartStatus.NotImplemented, "Not implemented yet", stopwatch.Elapsed);
         }
         catch (Exception e)
         {
-            result.Errors.Add($"{partName} threw an unknown exception: {e}");
+            return new PartResult(partName, PartStatus.Failed, $"Unknown exception occurred: {e}", stopwatch.Elapsed);
         }
     }
 }

@@ -1,10 +1,15 @@
 ﻿using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using AdventOfCode.Core.Extensions;
 using AdventOfCode.Core.Math;
 
 namespace AdventOfCode.Core.Common;
 
+/// <summary>
+/// A two-dimensional grid where (0, 0) is the bottom left, so moving <see cref="Vector2Int.Up"/> increases Y.
+/// The first line of the input is therefore the row with the highest Y.
+/// </summary>
 public class Grid<T> : IEnumerable<Node<T>>
 {
     private readonly Node<T>[,] _grid;
@@ -79,6 +84,20 @@ public class Grid<T> : IEnumerable<Node<T>>
         return new Grid<T>(subGrid, size);;
     }
 
+    /// <summary>Returns false when the position is out of bounds, unlike a default value this cannot be confused with a real value.</summary>
+    public bool TryGetValue(Vector2Int position, [MaybeNullWhen(false)] out T value)
+    {
+        if (IsOutOfBounds(position))
+        {
+            value = default;
+            return false;
+        }
+
+        value = _grid[position.X, position.Y].Value;
+        return true;
+    }
+
+    /// <summary>Returns the default value (e.g. 0 for int) when out of bounds, see <see cref="TryGetValue"/> to tell the difference.</summary>
     public T? GetValueOrDefault(Vector2Int position)
     {
         return !IsOutOfBounds(position) ? _grid[position.X, position.Y].Value : default;

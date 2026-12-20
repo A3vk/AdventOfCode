@@ -18,15 +18,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <None Update="EmptyDay\input.txt">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </None>
-      <None Update="EmptyDay\README.md">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </None>
-      <None Update="EmptyDay\sample.txt">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </None>
       <Compile Remove="EmptyDay\Solution.cs" />
       <None Include="EmptyDay\Solution.cs">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

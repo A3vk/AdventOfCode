@@ -1,147 +1,66 @@
 ﻿using System.CommandLine;
-using System.Reflection;
-using System.Text;
-using HtmlAgilityPack;
 
 namespace AdventOfCode.CLI;
 
 public class DownloadCommand : Command
 {
-    public DownloadCommand() : base("download", "Downloads the information information form AoC and creates a new day (or adds a new part if the day is already created).")
+    public DownloadCommand() : base("download", "Downloads a day from AoC and creates it, or adds part two if the day already exists. In December the default is today.")
     {
-        var outputOption = new Option<string>("--output", "The output directory.");
-        outputOption.AddAlias("-o");
-        var sessionCookieOption = new Option<string>("--session-cookie", "The session cookie from the AoC website.");
-        
         AddOption(SharedOptions.YearOption);
         AddOption(SharedOptions.DayOption);
-        AddOption(outputOption);
-        AddOption(sessionCookieOption);
-        
-        this.SetHandler(ExecuteCommand, SharedOptions.YearOption, SharedOptions.DayOption, outputOption, sessionCookieOption);
-    }
-    
-    private async Task ExecuteCommand(int year, int day, string output, string? sessionCookie = null)
-    {
-        if (string.IsNullOrWhiteSpace(sessionCookie))
+        AddOption(SharedOptions.OutputOption);
+        AddOption(SharedOptions.SessionCookieOption);
+
+        this.SetHandler(async context =>
         {
-            LogError("Session cookie was not specified.");
-            return;
+            context.ExitCode = await ExecuteCommand(
+                context.ParseResult.GetValueForOption(SharedOptions.YearOption),
+                context.ParseResult.GetValueForOption(SharedOptions.DayOption),
+                context.ParseResult.GetValueForOption(SharedOptions.OutputOption),
+                context.ParseResult.GetValueForOption(SharedOptions.SessionCookieOption));
+        });
+    }
+
+    private static async Task<int> ExecuteCommand(int? year, int? day, string? output, string? sessionCookie)
+    {
+        // Puzzles unlock at midnight UTC-5
+        var today = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5));
+        if (today.Month == 12)
+        {
+            year ??= today.Year;
+            day ??= today.Day;
         }
 
-        if (string.IsNullOrWhiteSpace(output))
+        if (year is null || day is null)
         {
-            LogError("Output was not specified.");
-            return;
+            ConsoleWriter.Error("Use --year and --day outside of December.");
+            return 1;
         }
-        
+
+        var directory = SharedOptions.ResolveOutput(output);
+        if (directory is null) return 1;
+
+        var session = SharedOptions.ResolveSessionCookie(sessionCookie);
+        if (session is null) return 1;
+
         Console.WriteLine($"Downloading files for {year}-{day}");
-        
-        HttpClient httpClient = new HttpClient();
-        httpClient.DefaultRequestHeaders.Add("Cookie", $"session={sessionCookie}");
-
-        var descriptionResponse = await httpClient.GetAsync($"https://adventofcode.com/{year}/day/{day}");
-        if (!descriptionResponse.IsSuccessStatusCode)
+        try
         {
-            LogError("Failed to get description response.");
-            return;
+            using var client = new AocClient(session);
+            var folder = new DayFolder(directory, year.Value, day.Value);
+
+            var puzzle = await client.GetPuzzleAsync(year.Value, day.Value);
+            var input = folder.HasInput ? null : await client.GetInputAsync(year.Value, day.Value);
+
+            folder.CreateFromTemplate(puzzle.Title);
+            folder.WriteReadme(puzzle.Description);
+            if (input is not null) folder.WriteInput(input);
+            return 0;
         }
-        
-        var descriptionContent = await descriptionResponse.Content.ReadAsStringAsync();
-        HtmlDocument descriptionDocument = new HtmlDocument();
-        descriptionDocument.LoadHtml(descriptionContent);
-        
-        var description = GetDescription(descriptionDocument);
-        if (string.IsNullOrEmpty(description))
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
         {
-            LogError("Failed to get description.");
-            return;
-        }
-        
-        var title = GetTitle(descriptionDocument);
-
-        var inputResponse = await httpClient.GetAsync($"https://adventofcode.com/{year}/day/{day}/input");
-        if (!inputResponse.IsSuccessStatusCode)
-        {
-            LogError("Failed to get input response.");
-            return;
-        }
-        string inputContent = await inputResponse.Content.ReadAsStringAsync();
-        
-        CreateDay(output, year, day, title, description, inputContent);
-    }
-
-    private void LogError(string message)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.Error.WriteLine(message);
-        Console.ResetColor();
-    }
-
-    private string GetTitle(HtmlDocument document)
-    {
-        var titleElement = document.DocumentNode.SelectSingleNode("//h2");
-        if (titleElement is null) { return string.Empty; }
-        var title = titleElement.InnerText.Split(':')[1].Replace("---", "").Trim();
-        return title;
-    }
-    
-    private string GetDescription(HtmlDocument document)
-    {
-        var dayDescriptions = document.DocumentNode.SelectNodes("//*[@class=\"day-desc\"]");
-        if (dayDescriptions is null || dayDescriptions.Count == 0) { return string.Empty; }
-
-        StringBuilder markdownContentBuilder = new StringBuilder();
-        var markdownConverter = new ReverseMarkdown.Converter();
-        foreach (var dayDescription in dayDescriptions)
-        {
-            markdownContentBuilder.AppendLine(markdownConverter.Convert(dayDescription.InnerHtml));
-        }
-
-        return markdownContentBuilder.ToString();
-    }
-
-    private void CreateDay(string directory, int year, int day, string title, string readme, string input)
-    {
-        var yearPath = Path.Combine(directory, year.ToString());
-        var dayPath = Path.Combine(directory, year.ToString(), $"Day{day:D2}");
-
-        if (!Path.Exists(yearPath))
-        {
-            Directory.CreateDirectory(yearPath);
-        }
-
-        if (!Path.Exists(dayPath))
-        {
-            Directory.CreateDirectory(dayPath);
-        }
-        var solverAssembly = Assembly.GetExecutingAssembly() ?? throw new InvalidOperationException("Assembly cannot be loaded");
-        var assemblyDir = Path.GetDirectoryName(solverAssembly.Location) ?? throw new InvalidOperationException("Assembly location not found");
-        DirectoryInfo emptyDayDirectory = new DirectoryInfo(Path.Combine(assemblyDir, "EmptyDay"));
-        foreach (var file in emptyDayDirectory.GetFiles())
-        {
-            // Never overwrite existing work, only the README is updated (for part two)
-            var destinationPath = Path.Combine(dayPath, file.Name);
-            if (File.Exists(destinationPath) && file.Name != "README.md") continue;
-
-            file.CopyTo(destinationPath, true);
-
-            if (file.Name == "Solution.cs")
-            {
-                string solutionContent = File.ReadAllText(Path.Combine(dayPath, "Solution.cs"));
-                solutionContent = solutionContent.Replace("<YEAR>", year.ToString());
-                solutionContent = solutionContent.Replace("<DAY>", day.ToString("D2"));
-                solutionContent = solutionContent.Replace("<PROBLEM_NAME>", title);
-                File.WriteAllText(Path.Combine(dayPath, "Solution.cs"), solutionContent);
-            }
-            else if (file.Name == "README.md")
-            {
-                File.WriteAllText(Path.Combine(dayPath, "README.md"), readme);
-            }
-            else if (file.Name == "input.txt")
-            {
-                File.WriteAllText(Path.Combine(dayPath, "input.txt"), input.TrimEnd('\r', '\n'));
-            }
+            ConsoleWriter.Error(e.Message);
+            return 1;
         }
     }
 }

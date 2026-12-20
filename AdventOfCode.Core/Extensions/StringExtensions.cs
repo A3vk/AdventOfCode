@@ -22,11 +22,14 @@ public static partial class StringExtensions
         return value.Split(separator).Select(int.Parse).ToList();
     }
 
+    /// <summary>
+    /// Finds all integers in the text. A minus sign directly before a number is part of it, so "3-7" gives 3 and -7.
+    /// </summary>
     public static IEnumerable<T> GetNumbers<T>(this string value) where T : IParsable<T>
     {
-        return UnsignedDigitRegex().Matches(value).Select(m => T.Parse(m.Value, new CultureInfo("en-US")));
+        return IntegerRegex().Matches(value).Select(m => T.Parse(m.Value, CultureInfo.InvariantCulture));
     }
 
     [GeneratedRegex(@"-?\d+")]
-    private static partial Regex UnsignedDigitRegex();
+    private static partial Regex IntegerRegex();
 }
